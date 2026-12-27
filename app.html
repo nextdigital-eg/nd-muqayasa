@@ -261,9 +261,12 @@ body.paper-only .print-root .a4{max-width:190mm;margin:0 auto}
 <div id="toast" class="toast" hidden></div>
 <div id="print-root" class="print-root"></div>
 
+<script src="license-lite.js"></script>
 <script>
 /* مقايسة — تسعير شغل التشطيبات */
 (function () {
+  if (window.Lic) Lic.init({ product: 'muqayasa', trialDays: 3650, deviceId: function () { try { return state.settings.deviceId; } catch (e) { return ''; } } });
+
   const KEY = 'muqayasa.v1';
 
   const DEFAULT_RATES = {
@@ -306,15 +309,6 @@ body.paper-only .print-root .a4{max-width:190mm;margin:0 auto}
   function canCreate() { return state.settings.activated || state.projects.length < (state.settings.trialLimit || 3); }
 
   const SECRET = 'MQY-ND-2026-7f2c9d';
-  async function codeFor(dev) {
-    const enc = new TextEncoder();
-    const key = await crypto.subtle.importKey('raw', enc.encode(SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-    const sig = await crypto.subtle.sign('HMAC', key, enc.encode('muqayasa|' + dev.trim().toUpperCase()));
-    const bytes = Array.from(new Uint8Array(sig).slice(0, 12));
-    const b32 = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    let out = ''; bytes.forEach((b) => { out += b32[b % 32]; });
-    return out.slice(0, 4) + '-' + out.slice(4, 8) + '-' + out.slice(8, 12);
-  }
 
   const uid = (p) => (p || 'x') + Math.random().toString(36).slice(2, 9);
   const AR = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
@@ -686,7 +680,8 @@ body.paper-only .print-root .a4{max-width:190mm;margin:0 auto}
     const go = $('#act-go');
     if (go) go.addEventListener('click', async () => {
       const v = ($('#act-code').value || '').trim().toUpperCase();
-      if (v === await codeFor(state.settings.deviceId)) {
+      var licRes = window.Lic ? await Lic.activate(v) : { ok: false, err: 'التحقق مش متاح' };
+      if (licRes.ok) {
         state.settings.activated = true; save(); closeModal(); toast('اتفعّلت — شكرًا'); route();
       } else toast('الكود مش صح على الجهاز ده');
     });
